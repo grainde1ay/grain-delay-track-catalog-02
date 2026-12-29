@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08110f" />
+    <title>Grain Delay — Track Catalog</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2308110f'/%3E%3Crect x='2' y='2' width='4' height='4' fill='%23b8ef78'/%3E%3Crect x='10' y='2' width='4' height='4' fill='%2364f5a4'/%3E%3Crect x='2' y='10' width='4' height='4' fill='%2364f5a4'/%3E%3Crect x='10' y='10' width='4' height='4' fill='%23b8ef78'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <main class="console">
+      <header class="console-header">
+        <div class="brand">
+          <span class="brand-led" aria-hidden="true"></span>
+          <div>
+            <p class="eyebrow">GRAIN DELAY / PERSONAL LIBRARY</p>
+            <h1>TRACK CATALOG</h1>
+          </div>
+        </div>
+        <div class="header-status">
+          <button class="premium-subscribe-button" id="subscribePremiumButton" type="button" aria-label="Subscribe to Premium">
+            <span aria-hidden="true">✦</span><span>PREMIUM</span>
+          </button>
+          <span class="status-pill"><span class="status-dot"></span> VISUAL PROTOTYPE</span>
+          <span class="clock" id="clock">--:--</span>
+        </div>
+      </header>
+
+      <section class="display-frame" aria-label="CDJ and XDJ style track catalog">
+        <div class="display-topline">
+          <span class="deck-id">USB A <span class="divider">/</span> DECK 1</span>
+          <span id="collectionStatus">REFERENCE TRACKLIST · 13 TRACKS</span>
+          <span class="signal">LOCAL DEMO <i aria-hidden="true"></i></span>
+        </div>
+
+        <div class="prototype-note" id="prototypeNote">
+          LOCAL PROTOTYPE · Service playback depends on provider support. Rekordbox export is an XML download, not live sync.
+        </div>
+
+        <section class="screen-view" id="browseView" aria-labelledby="browseTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">COLLECTION / BROWSER</p>
+              <h2 id="browseTitle">TRACK BROWSER</h2>
+            </div>
+            <div class="heading-actions">
+              <label class="import-button">
+                <input id="xmlInput" type="file" accept=".xml,text/xml,application/xml" />
+                <span aria-hidden="true">＋</span> IMPORT XML
+              </label>
+              <button class="premium-export-button" id="exportRekordboxButton" type="button">⇧ EXPORT XML · PREMIUM</button>
+              <div class="view-toggle" role="group" aria-label="Track layout">
+                <button class="toggle-button active" type="button" data-layout="list" aria-pressed="true">LIST</button>
+                <button class="toggle-button" type="button" data-layout="cards" aria-pressed="false">CARDS</button>
+              </div>
+            </div>
+          </div>
+
+          <details class="add-stream-track">
+            <summary>＋ ADD A TRACK LINK</summary>
+            <form id="addStreamTrackForm" class="stream-link-form">
+              <label for="streamUrlInput">APPLE MUSIC / SPOTIFY / SOUNDCLOUD / BANDCAMP LINK</label>
+              <input id="streamUrlInput" type="url" required placeholder="Paste a single track share link..." autocomplete="url" />
+              <div class="stream-track-fields">
+                <label>TRACK TITLE<input id="streamTitleInput" maxlength="180" /></label>
+                <label>ARTIST<input id="streamArtistInput" maxlength="120" /></label>
+              </div>
+              <p id="streamLinkStatus" role="status">Add one track at a time. If service details cannot be read, enter the title and artist.</p>
+              <button type="submit">ADD TRACK</button>
+            </form>
+          </details>
+
+          <div class="catalog-tools">
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="searchInput" type="search" placeholder="Search title, artist, path, label..." autocomplete="off" />
+              <kbd>/</kbd>
+            </label>
+            <div class="filter-strip" id="filterStrip" aria-label="Track filters"></div>
+          </div>
+
+          <div class="table-head" aria-hidden="true">
+            <span>#</span>
+            <span>TRACK / ARTIST</span>
+            <span>BPM</span>
+            <span>KEY</span>
+            <span>STAGE</span>
+            <span>ENERGY</span>
+            <span>BASS</span>
+            <span>TIME</span>
+            <span></span>
+          </div>
+          <div class="track-list" id="trackList" aria-live="polite"></div>
+          <div class="empty-state" id="emptyState" hidden>
+            <span class="empty-glyph" aria-hidden="true">∅</span>
+            <strong>NO MATCHING TRACKS</strong>
+            <span>Clear a filter or search another title.</span>
+          </div>
+
+          <div class="browser-footer">
+            <span id="resultCount">13 TRACKS</span>
+            <span>SELECT A TRACK · OPEN ITS PLAYER OR SERVICE LINK</span>
+          </div>
+        </section>
+
+        <section class="screen-view" id="playerView" aria-labelledby="playerTitle" hidden>
+          <div class="section-heading player-heading">
+            <div>
+              <p class="eyebrow">DECK 1 / TRACK DETAILS</p>
+              <h2 id="playerTitle">NOW PLAYING</h2>
+            </div>
+            <span class="demo-badge" id="playerModeBadge">SIMULATED PLAYER</span>
+          </div>
+
+          <article class="track-identity">
+            <div class="record-art">
+              <canvas id="memoryArt" width="16" height="16" role="img" aria-label="Track memory artwork"></canvas>
+            </div>
+            <div class="identity-copy">
+              <span class="track-number" id="playerTrackNumber">TRACK 01</span>
+              <h3 id="playerTrackName">Alterations</h3>
+              <p id="playerArtist">Morsal</p>
+              <div class="identity-tags" id="identityTags"></div>
+            </div>
+          </article>
+
+          <div class="deck-metrics">
+            <div class="metric">
+              <span class="metric-label">BPM</span>
+              <strong id="metricBpm">130.0</strong>
+              <small id="metricTempo">+0.0%</small>
+            </div>
+            <div class="metric">
+              <span class="metric-label">KEY</span>
+              <strong id="metricKey">7A</strong>
+              <small>CAMELOT</small>
+            </div>
+            <div class="metric">
+              <span class="metric-label">LENGTH</span>
+              <strong id="metricLength">--:--</strong>
+              <small>TRACK TIME</small>
+            </div>
+            <div class="metric metric-stage">
+              <span class="metric-label">STAGE</span>
+              <strong id="metricStage">SORT</strong>
+              <small id="reviewState">NEEDS REVIEW</small>
+            </div>
+          </div>
+
+          <section class="stream-player-panel" id="streamPlayerPanel" aria-label="Streaming track player" hidden>
+            <div class="stream-player-topline">
+              <span>ONLINE SOURCE <b id="streamProviderLabel"></b></span>
+              <a id="streamOpenLink" target="_blank" rel="noopener noreferrer">OPEN ON SERVICE ↗</a>
+            </div>
+            <div class="stream-player-host" id="streamPlayerHost"></div>
+            <div class="stream-playback-status">
+              <span id="streamPlaybackStatus">Use the provider player to listen.</span>
+              <span id="streamPlaybackPosition">--:--</span>
+            </div>
+            <div class="stream-source-panel" id="streamSourcePanel" hidden>
+              <div class="panel-title"><span>STREAM SOURCE</span><small id="streamMatchStatus">NO LOCAL MATCH</small></div>
+              <a id="streamSourceLink" target="_blank" rel="noopener noreferrer"></a>
+              <button class="match-local-track-button" id="matchLocalTrackButton" type="button">LINK LOCAL REKORDBOX TRACK</button>
+            </div>
+          </section>
+
+          <div class="wave-section" id="waveSection">
+            <div class="wave-topline">
+              <span>WAVEFORM <small id="waveformMode">· DEMO DISPLAY</small></span>
+              <span><b id="elapsedTime">00:00</b> / <span id="totalTime">--:--</span></span>
+            </div>
+            <div class="waveform-wrap" id="waveformWrap" role="slider" aria-label="Track position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+              <div class="waveform" id="waveform" aria-hidden="true"></div>
+              <div class="wave-progress" id="waveProgress"></div>
+              <div class="wave-playhead" id="wavePlayhead"></div>
+              <div class="cue-markers" id="cueMarkers"></div>
+            </div>
+            <div class="wave-axis"><span>00:00</span><span id="waveGridLabel">SIMULATED GRID · 4/4</span><span id="waveEnd">--:--</span></div>
+          </div>
+
+          <section class="visual-memory-panel" aria-label="Producer visual memory waveform">
+            <div class="visual-memory-topline">
+              <span>VISUAL MEMORY <small>· LOCAL AUDIO</small></span>
+              <label class="audio-file-button">
+                <input id="audioFileInput" class="sr-only" type="file" accept="audio/*" aria-label="Choose local audio for the current track" />
+                <span id="audioButtonText">LOAD AUDIO</span>
+              </label>
+            </div>
+            <canvas id="visualMemoryWaveform" width="1024" height="88" role="img" aria-label="No local audio waveform analyzed"></canvas>
+            <div class="visual-memory-footer">
+              <span id="visualAudioStatus">NO LOCAL AUDIO ANALYZED</span>
+              <span>STEREO · STORED ON THIS DEVICE</span>
+            </div>
+          </section>
+
+          <div class="transport-row" id="transportRow">
+            <button class="transport-button" id="previousButton" type="button" aria-label="Previous track">|◀</button>
+            <button class="transport-button transport-play" id="transportPlayButton" type="button" aria-label="Play">▶</button>
+            <button class="transport-button" id="nextButton" type="button" aria-label="Next track">▶|</button>
+          </div>
+
+          <section class="cue-panel" aria-label="Hot cues">
+            <div class="hot-cue-grid" id="hotCueGrid"></div>
+            <div class="cue-editor" id="cueEditor" hidden>
+              <div class="cue-editor-title">
+                <span id="cueEditorHeading">SELECT A HOT CUE</span>
+                <span id="cueEditorTime">--:--</span>
+              </div>
+              <form id="cueNoteForm">
+                <label class="sr-only" for="cueTimestampInput">Cue timestamp, minutes and seconds</label>
+                <input class="stream-cue-time" id="cueTimestampInput" type="text" inputmode="numeric" placeholder="MM:SS" autocomplete="off" />
+                <label class="sr-only" for="cueNoteInput">Hot cue note</label>
+                <input id="cueNoteInput" type="text" maxlength="48" placeholder="Add a short listening note..." />
+                <label class="sr-only" for="cueColorInput">Hot cue color</label>
+                <select id="cueColorInput" aria-label="Hot cue color">
+                  <option value="ember">EMBER</option>
+                  <option value="orange">ORANGE</option>
+                  <option value="gold">GOLD</option>
+                  <option value="red">RED</option>
+                  <option value="hotspot">HOTSPOT</option>
+                </select>
+                <button type="submit">SAVE</button>
+              </form>
+              <p class="cue-help" id="cueHelp">Tap an empty cue while playing to set it; tap a saved cue again to clear it.</p>
+            </div>
+          </section>
+
+          <section class="classification-section" aria-label="Track classification">
+            <div class="panel-title classification-heading">
+              <span>TRACK CLASSIFICATION</span>
+              <small>ENERGY · BASS · GENRE · SUB-VIBE</small>
+            </div>
+            <section class="player-controls" aria-label="Track organization">
+              <div class="control-panel">
+                <div class="panel-title">
+                  <span>ENERGY / BASS</span>
+                  <small>YOUR REVIEW</small>
+                </div>
+                <div class="score-row">
+                  <span class="score-name">ENERGY</span>
+                  <div class="score-buttons" id="energyScores" role="group" aria-label="Energy score"></div>
+                </div>
+                <div class="score-row">
+                  <span class="score-name">BASS</span>
+                  <div class="score-buttons" id="bassScores" role="group" aria-label="Bassline weight score"></div>
+                </div>
+                <div class="score-legend"><span>1 SUBTLE</span><span>5 PEAK / ROUGH</span></div>
+              </div>
+
+              <div class="control-panel stage-panel">
+                <div class="panel-title">
+                  <span>STAGE / VIBE</span>
+                  <small>EDITABLE</small>
+                </div>
+                <div class="tag-group genre-group">
+                  <label class="tag-group-label" for="genreInput">GENRE / STYLE · TYPE OR PICK</label>
+                  <input id="genreInput" class="genre-input" type="text" list="genreExamples" maxlength="80" placeholder="e.g. Techno, House..." autocomplete="off" enterkeyhint="done" />
+                  <datalist id="genreExamples"></datalist>
+                </div>
+                <div class="tag-group">
+                  <span class="tag-group-label">STAGE</span>
+                  <div class="stage-buttons" id="stageButtons"></div>
+                </div>
+                <div class="tag-group">
+                  <span class="tag-group-label">NESTED VIBE / SUB-LABEL PATHS</span>
+                  <div class="category-path-list" id="categoryPathList"></div>
+                  <form class="new-tag-form category-path-form" id="categoryPathForm">
+                    <label class="sr-only" for="categoryPathInput">Nested vibe path</label>
+                    <input id="categoryPathInput" type="text" list="categoryPathExamples" maxlength="120" placeholder="Type a path or choose a saved one..." autocomplete="off" enterkeyhint="done" />
+                    <datalist id="categoryPathExamples"></datalist>
+                    <button type="submit">ADD PATH</button>
+                  </form>
+                  <div class="category-path-quick-group">
+                    <span class="tag-group-label">QUICK ADD</span>
+                    <div class="category-path-quick-add" id="categoryPathQuickAdd" aria-label="Quick add vibe paths"></div>
+                  </div>
+                </div>
+                <div class="tag-group">
+                  <span class="tag-group-label">VIBE LABELS</span>
+                  <div class="tag-buttons" id="tagButtons"></div>
+                  <form class="new-tag-form" id="newTagForm">
+                    <input id="newTagInput" type="text" maxlength="24" placeholder="Suggest a new label..." />
+                    <button type="submit">ADD</button>
+                  </form>
+                </div>
+                <button class="approve-button" id="approveButton" type="button">✓ APPROVE TRACK</button>
+              </div>
+            </section>
+          </section>
+
+          <details class="more-controls">
+            <summary>DECK / TRACK MEMORY</summary>
+            <div class="more-controls-content">
+              <div class="compact-options">
+                <button class="transport-button cue-transport" id="cueButton" type="button" aria-label="Return to cue">RETURN TO CUE</button>
+                <button class="transport-button shuffle-button active" id="shuffleButton" type="button" aria-pressed="true">SHUFFLE ON</button>
+              </div>
+              <section class="tempo-panel">
+                <div class="tempo-heading">
+                  <div>
+                    <span class="panel-title-text">TEMPO</span>
+                    <small>WIDE RANGE</small>
+                  </div>
+                  <button class="key-lock" id="keyLockButton" type="button" aria-pressed="false">
+                    <span class="key-lock-light"></span> KEY LOCK OFF
+                  </button>
+                </div>
+                <div class="tempo-display">
+                  <span>−WIDE</span>
+                  <input id="tempoSlider" type="range" min="-100" max="100" value="0" step="0.1" aria-label="Tempo adjustment, wide range" />
+                  <span>WIDE+</span>
+                </div>
+                <div class="tempo-values"><span id="tempoMinus">−100%</span><b id="tempoPercent">+0.0%</b><span id="tempoPlus">+100%</span></div>
+              </section>
+
+              <section class="evidence-panel">
+                <div class="panel-title"><span>TRACK MEMORY</span><small>DETAILS TO LEARN</small></div>
+                <div class="memory-grid">
+                  <span>ARTIST / TRACK</span><strong id="memoryIdentity">Morsal — Alterations</strong>
+                  <span>GENRE / LABEL</span><strong id="memoryGenre">Not in demo data</strong>
+                  <span>REKORDBOX COMMENTS</span><strong id="memoryComments">Not imported</strong>
+                  <span>REKORDBOX PLAYLISTS</span><strong id="memoryPlaylists">No playlist labels imported</strong>
+                  <span>CATALOG FOLDER PATHS</span><strong id="memoryFolderPaths">No catalog paths assigned</strong>
+                  <span>PERSONAL NOTE</span><strong id="memoryNote">No listening note yet</strong>
+                </div>
+              </section>
+            </div>
+          </details>
+        </section>
+
+        <section class="screen-view" id="recentView" aria-labelledby="recentTitle" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">COLLECTION / LAST 3 MONTHS</p>
+              <h2 id="recentTitle">RECENTLY ADDED</h2>
+            </div>
+            <span class="count-badge" id="recentCount">0 TRACKS</span>
+          </div>
+          <div class="recent-summary">
+            <span class="recent-icon" aria-hidden="true">▣</span>
+            <div>
+              <strong>REKORDBOX DATE ADDED</strong>
+              <p>Import your collection XML to load the recent review batch. The uploaded export showed 93 tracks added in the previous three months.</p>
+            </div>
+          </div>
+          <div class="track-list recent-track-list" id="recentTrackList"></div>
+          <div class="empty-state recent-empty" id="recentEmpty">
+            <span class="empty-glyph" aria-hidden="true">↥</span>
+            <strong>IMPORT YOUR REKORDBOX XML</strong>
+            <span>XML is read in this browser. Audio files are not moved or uploaded.</span>
+            <label class="import-button">
+              <input id="recentXmlInput" type="file" accept=".xml,text/xml,application/xml" />
+              <span aria-hidden="true">＋</span> CHOOSE XML
+            </label>
+          </div>
+        </section>
+
+        <div class="mini-player" id="miniPlayer">
+          <div class="mini-track">
+            <span class="mini-led" id="miniLed"></span>
+            <div>
+              <strong id="miniTrackName">Alterations</strong>
+              <span id="miniArtist">Morsal</span>
+            </div>
+          </div>
+          <button class="mini-play" id="miniPlayButton" type="button" aria-label="Play selected track">▶</button>
+          <div class="mini-progress" aria-hidden="true"><span id="miniProgress"></span></div>
+          <span class="mini-time" id="miniTime">00:00</span>
+        </div>
+
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <button class="nav-button active" type="button" data-view="browse" aria-current="page"><span>▤</span> BROWSE</button>
+          <button class="nav-button" type="button" data-view="player"><span>◉</span> PLAYER</button>
+          <button class="nav-button" type="button" data-view="recent"><span>◷</span> RECENT</button>
+        </nav>
+      </section>
+
+      <footer class="console-footer">
+        <span>GD // CDJ-XDJ CATALOG CONCEPT</span>
+        <span id="footerState">CLASSIFICATION: NOT YET REVIEWED</span>
+      </footer>
+    </main>
+
+    <div class="landscape-warning" role="status">
+      <span>↻</span>
+      <strong>PORTRAIT MODE</strong>
+      <small>Rotate your phone upright to use this display.</small>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="catalog-dialog" id="rekordboxMatchDialog" aria-labelledby="rekordboxMatchTitle">
+      <form id="rekordboxMatchForm" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">PREPARE A LOCAL EXPORT</p><h2 id="rekordboxMatchTitle">MATCH REKORDBOX TRACK</h2></div>
+          <button class="dialog-close" type="button" data-close-dialog="rekordboxMatchDialog" aria-label="Close">×</button>
+        </div>
+        <p class="dialog-copy">Choose the local Rekordbox track that matches this stream. Only confirmed local tracks can receive exported hot cues.</p>
+        <label class="sr-only" for="rekordboxMatchSearch">Search local Rekordbox tracks</label>
+        <input id="rekordboxMatchSearch" type="search" placeholder="Search title or artist..." autocomplete="off" />
+        <label class="sr-only" for="rekordboxMatchSelect">Choose a local Rekordbox track</label>
+        <select id="rekordboxMatchSelect" size="7"></select>
+        <div class="dialog-actions">
+          <button class="dialog-secondary" type="button" data-close-dialog="rekordboxMatchDialog">CANCEL</button>
+          <button class="dialog-primary" id="confirmRekordboxMatch" type="button">CONFIRM MATCH</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="catalog-dialog" id="premiumDialog" aria-labelledby="premiumDialogTitle">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">GRAIN DELAY / MEMBERSHIP</p><h2 id="premiumDialogTitle">PREMIUM EXPORT</h2></div>
+        <button class="dialog-close" type="button" data-close-dialog="premiumDialog" aria-label="Close">×</button>
+      </div>
+      <p class="dialog-copy">The Rekordbox XML export is a Premium-locked prototype feature. Subscription signup and payment are not connected, so downloads remain locked for now.</p>
+      <p class="premium-dialog-status" id="premiumDialogStatus"></p>
+      <div class="dialog-actions">
+        <button class="dialog-primary" type="button" data-close-dialog="premiumDialog">GOT IT</button>
+      </div>
+    </dialog>
+  </body>
+</html>
