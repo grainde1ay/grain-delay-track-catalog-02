@@ -1427,15 +1427,15 @@ function xmlEscape(value) {
   return String(value ?? "")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
     .replace(/[<>&"'\n\r\t]/g, (character) => ({
-    "<": "&lt;",
-    ">": "&gt;",
-    "&": "&amp;",
-    "\"": "&quot;",
-    "'": "&apos;",
-    "\n": "&#10;",
-    "\r": "&#13;",
-    "\t": "&#9;"
-  })[character]);
+      "<": "&lt;",
+      ">": "&gt;",
+      "&": "&amp;",
+      "\"": "&quot;",
+      "'": "&apos;",
+      "\n": "&#10;",
+      "\r": "&#13;",
+      "\t": "&#9;"
+    })[character]);
 }
 
 function cueRgb(color) {
@@ -1940,6 +1940,7 @@ function setupEvents() {
 function setupAmbientCanvas() {
   const canvas = $("#bgCanvas");
   const ctx = canvas.getContext("2d");
+  if (!canvas || !ctx) return;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let width = 0;
   let height = 0;
@@ -1950,6 +1951,8 @@ function setupAmbientCanvas() {
   let snake = [];
   let snakeStep = 0;
   let energyColor = "#ff713b";
+  let rafId = 0;
+  const mouse = { x: -9999, y: -9999 };
 
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1962,27 +1965,23 @@ function setupAmbientCanvas() {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     cols = Math.ceil(width / cell);
     rows = Math.ceil(height / cell);
-    pixels = Array.from({ length: Math.floor(cols * rows * 0.045) }, () => ({
-      x: Math.floor(Math.random() * cols),
-      y: Math.floor(Math.random() * rows),
+    pixels = Array.from({ length: Math.min(180, Math.floor(cols * rows * 0.055)) }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: cell * (0.65 + Math.random() * 0.75),
+      vx: (Math.random() - 0.5) * 0.24,
+      vy: -0.14 - Math.random() * 0.34,
+      bobAmp: 1.5 + Math.random() * 3.5,
       phase: Math.random() * Math.PI * 2,
-      amount: 0.05 + Math.random() * 0.11
+      speed: 0.0018 + Math.random() * 0.0024,
+      baseAlpha: 0.14 + Math.random() * 0.2
     }));
     const startX = Math.floor(cols * 0.7);
     const startY = Math.floor(rows * 0.52);
     snake = [{ x: startX, y: startY }, { x: startX - 1, y: startY }, { x: startX - 2, y: startY }];
-    drawBase();
   }
 
-  function drawBase() {
-    ctx.clearRect(0, 0, width, height);
-    pixels.forEach((pixel) => {
-      ctx.fillStyle = `rgba(112, 31, 17, ${pixel.amount})`;
-      ctx.fillRect(pixel.x * cell, pixel.y * cell, cell - 1, cell - 1);
-    });
-  }
-
-  function closestTarget(head) {
+  function closestTarget() {
     const current = document.querySelector(".track-row.selected, .track-row.recent-selected");
     const bounds = current?.getBoundingClientRect();
     if (bounds) return { x: Math.floor((bounds.left + bounds.width / 2) / cell), y: Math.floor((bounds.top + bounds.height / 2) / cell) };
@@ -1990,17 +1989,44 @@ function setupAmbientCanvas() {
   }
 
   function animate(now) {
+    rafId = 0;
     if (reducedMotion || document.hidden) return;
-    drawBase();
-    pixels.forEach((pixel) => {
-      const glow = 0.08 + (0.5 + 0.5 * Math.sin(now * 0.001 + pixel.phase)) * 0.09;
-      ctx.fillStyle = `rgba(255, 79, 35, ${glow})`;
-      ctx.fillRect(pixel.x * cell, pixel.y * cell, cell - 1, cell - 1);
-    });
+    ctx.clearRect(0, 0, width, height);
+
+    for (const pixel of pixels) {
+      pixel.x += pixel.vx;
+      pixel.y += pixel.vy;
+      if (pixel.y + pixel.size < 0) pixel.y = height + pixel.size;
+      if (pixel.x + pixel.size < 0) pixel.x = width + pixel.size;
+      if (pixel.x - pixel.size > width) pixel.x = -pixel.size;
+
+      const hoverY = pixel.y + Math.sin(now * pixel.speed + pixel.phase) * pixel.bobAmp;
+      const pulse = 0.5 + 0.5 * Math.sin(now * pixel.speed * 1.4 + pixel.phase);
+      let alpha = pixel.baseAlpha + pulse * 0.34;
+      let blur = 8 + pulse * 14;
+
+      const dx = (pixel.x + pixel.size / 2) - mouse.x;
+      const dy = (hoverY + pixel.size / 2) - mouse.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 150) {
+        const boost = 1 - dist / 150;
+        alpha = Math.min(0.95, alpha + boost * 0.55);
+        blur += boost * 20;
+      }
+
+      ctx.save();
+      ctx.shadowColor = energyColor;
+      ctx.shadowBlur = blur;
+      ctx.fillStyle = energyColor;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(pixel.x, hoverY, pixel.size, pixel.size);
+      ctx.restore();
+    }
+
     if (now - snakeStep > 180 && snake.length) {
       snakeStep = now;
       const head = snake[0];
-      const target = closestTarget(head);
+      const target = closestTarget();
       const dx = Math.sign(target.x - head.x);
       const dy = Math.sign(target.y - head.y);
       const options = Math.random() < 0.68
@@ -2010,24 +2036,36 @@ function setupAmbientCanvas() {
       snake.unshift({ x: (head.x + direction.x + cols) % cols, y: (head.y + direction.y + rows) % rows });
       if (snake.length > 9) snake.pop();
     }
+
     snake.forEach((segment, index) => {
-      const fade = (1 - index / snake.length) * 0.16;
+      const fade = (1 - index / snake.length) * 0.24;
+      ctx.save();
       ctx.fillStyle = energyColor;
       ctx.globalAlpha = fade;
       ctx.shadowColor = energyColor;
-      ctx.shadowBlur = index === 0 ? 7 : 2;
+      ctx.shadowBlur = index === 0 ? 12 : 4;
       ctx.fillRect(segment.x * cell + 1, segment.y * cell + 1, cell - 2, cell - 2);
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
+      ctx.restore();
     });
-    requestAnimationFrame(animate);
+
+    rafId = requestAnimationFrame(animate);
   }
 
   window.addEventListener("resize", resize);
+  window.addEventListener("mousemove", (event) => {
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+  });
+  window.addEventListener("mouseleave", () => {
+    mouse.x = -9999;
+    mouse.y = -9999;
+  });
   window.addEventListener("trackchange", (event) => { energyColor = event.detail?.color || "#ff713b"; });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !reducedMotion) requestAnimationFrame(animate); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !reducedMotion && !rafId) rafId = requestAnimationFrame(animate);
+  });
   resize();
-  if (!reducedMotion) requestAnimationFrame(animate);
+  if (!reducedMotion) rafId = requestAnimationFrame(animate);
 }
 
 applySavedState();
