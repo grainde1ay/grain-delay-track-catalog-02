@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <script src="./app.js" defer></script>
     <script src="./audio-engine.js" defer></script>
+    <script src="./hot-cues.js" defer></script>
   </head>
   <body>
     <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -226,6 +227,7 @@
                   <option value="hotspot">HOTSPOT</option>
                 </select>
                 <button type="submit">SAVE</button>
+                <button type="button" id="clearCueButton">CLEAR</button>
               </form>
               <p class="cue-help" id="cueHelp">Tap an empty cue while playing to set it; tap a saved cue again to clear it.</p>
             </div>
