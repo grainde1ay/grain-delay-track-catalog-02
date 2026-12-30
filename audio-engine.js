@@ -1,4 +1,4 @@
-// audio-engine.js — Step 1: Real Audio Playback, Waveform, Metadata & Keyboard Seek
+// audio-engine.js — Real Audio Playback, Waveform, Metadata & Capture-Phase Fix
 (() => {
   const audioInput = document.getElementById("audioFileInput");
   const audioButtonText = document.getElementById("audioButtonText");
@@ -127,6 +127,8 @@
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(file);
     audio.src = objectUrl;
+    peaks = [];
+    drawWaveform(0);
 
     if (visualStatus) visualStatus.textContent = `ANALYZING: ${file.name}`;
     if (audioButtonText) audioButtonText.textContent = "CHANGE AUDIO";
@@ -147,13 +149,18 @@
       if (visualStatus) visualStatus.textContent = `LOADED: ${file.name}`;
       canvas?.setAttribute("aria-label", `Waveform for ${file.name}`);
     } catch {
-      if (visualStatus) visualStatus.textContent = "PLAYBACK READY (Waveform decode failed)";
+      if (visualStatus) {
+        visualStatus.textContent = `PLAYBACK READY (Waveform decode skipped: ${file.name})`;
+      }
     }
   }
 
   function handleFileSelect(e) {
     const file = e.target.files?.[0];
-    if (file) loadFile(file);
+    if (!file) return;
+    // Block the legacy app.js change listener so it won't fire duplicate decode errors
+    e.stopImmediatePropagation();
+    loadFile(file);
   }
 
   function togglePlay() {
@@ -173,7 +180,8 @@
     syncProgress();
   }
 
-  audioInput?.addEventListener("change", handleFileSelect);
+  // Capture phase ensures audio-engine.js handles file selection first
+  audioInput?.addEventListener("change", handleFileSelect, true);
 
   playBtn?.addEventListener(
     "click",
