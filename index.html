@@ -11,6 +11,7 @@
     <script src="./audio-engine.js" defer></script>
     <script src="./hot-cues.js" defer></script>
     <script src="./catalog-state.js" defer></script>
+    <script src="./folder-scanner.js" defer></script>
   </head>
   <body>
     <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -52,6 +53,10 @@
               <h2 id="browseTitle">TRACK BROWSER</h2>
             </div>
             <div class="heading-actions">
+              <button class="import-button" id="scanFolderButton" type="button">
+                <span aria-hidden="true">📂</span> SCAN FOLDER
+              </button>
+              <input id="folderFallbackInput" type="file" webkitdirectory directory multiple accept="audio/*,.aiff,.aif,.wav,.flac,.mp3,.m4a,.ogg" hidden />
               <label class="import-button">
                 <input id="xmlInput" type="file" accept=".xml,text/xml,application/xml" />
                 <span aria-hidden="true">＋</span> IMPORT XML
