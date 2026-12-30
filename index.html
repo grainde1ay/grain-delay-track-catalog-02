@@ -10,6 +10,7 @@
     <script src="./app.js" defer></script>
     <script src="./audio-engine.js" defer></script>
     <script src="./hot-cues.js" defer></script>
+    <script src="./catalog-state.js" defer></script>
   </head>
   <body>
     <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -106,7 +107,13 @@
 
           <div class="browser-footer">
             <span id="resultCount">13 TRACKS</span>
-            <span>SELECT A TRACK · OPEN ITS PLAYER OR SERVICE LINK</span>
+            <span>
+              <button type="button" id="exportReviewBackupBtn" class="toggle-button">BACKUP JSON</button>
+              <label class="toggle-button" style="cursor:pointer;">
+                <input id="importReviewBackupInput" type="file" accept=".json,application/json" hidden />
+                RESTORE JSON
+              </label>
+            </span>
           </div>
         </section>
 
