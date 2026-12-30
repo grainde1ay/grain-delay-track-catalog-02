@@ -1,4 +1,4 @@
-// hot-cues.js — Step 2: CDJ/XDJ Hot Cue Colors, Waveform Markers & Persistence
+// hot-cues.js — CDJ/XDJ Hot Cue LEDs, Clean Pad Labels, Waveform Markers & Persistence
 (() => {
   const STORAGE_KEY = "grain_delay_hot_cues_v1";
   const PAD_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -115,6 +115,7 @@
         color: #f6e7d8;
         cursor: pointer;
         text-align: left;
+        min-height: 58px;
         transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
       }
       .cdj-cue-pad.is-set {
@@ -140,7 +141,7 @@
         height: 8px;
         border-radius: 999px;
         background: var(--cue-color, #ff5a1f);
-        opacity: 0.35;
+        opacity: 0.45;
       }
       .cdj-cue-pad.is-set .cdj-cue-dot {
         opacity: 1;
@@ -236,10 +237,12 @@
         .join(" ");
 
       btn.style.setProperty("--cue-color", cfg.hex);
+      const noteHtml = cue.note ? `<span class="cdj-cue-note">${cue.note}</span>` : "";
+
       btn.innerHTML = `
         <span class="cdj-cue-top"><span>${cue.pad}</span><span class="cdj-cue-dot"></span></span>
         <span class="cdj-cue-time">${isSet ? formatMmSs(cue.timeSec) : "EMPTY"}</span>
-        <span class="cdj-cue-note">${cue.note ? cue.note : cfg.label}</span>
+        ${noteHtml}
       `;
 
       btn.addEventListener("click", () => handlePadClick(idx));
