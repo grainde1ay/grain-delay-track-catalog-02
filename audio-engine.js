@@ -1,12 +1,16 @@
-// audio-engine.js — Real Audio Playback, Waveform, Filename Metadata & Safe Button Binding
+// audio-engine.js — Playback, Waveform, Filename Metadata & Transport Binding
 (() => {
-  const audioInput = document.getElementById("audioFileInput") || document.querySelector('input[type="file"][accept*="audio"]');
+  const audioInput =
+    document.getElementById("audioFileInput") ||
+    document.querySelector('input[type="file"][accept*="audio"]');
   const audioButtonText = document.getElementById("audioButtonText");
   const visualStatus = document.getElementById("visualAudioStatus");
   const canvas = document.getElementById("visualMemoryWaveform");
   const ctx = canvas?.getContext("2d");
 
-  const playBtn = document.getElementById("transportPlayButton") || document.querySelector('[aria-label="Play"], [aria-label="Pause"]');
+  const playBtn =
+    document.getElementById("transportPlayButton") ||
+    document.querySelector('[aria-label="Play"], [aria-label="Pause"]');
   const miniPlayBtn = document.getElementById("miniPlayButton");
   const playerModeBadge = document.getElementById("playerModeBadge");
 
@@ -28,7 +32,6 @@
   const miniArtist = document.getElementById("miniArtist");
   const memoryIdentity = document.getElementById("memoryIdentity");
 
-  // Visible DOM <audio> element (hidden visually, inspectable in DevTools)
   let audio = document.getElementById("grainDelayAudioEl");
   if (!audio) {
     audio = document.createElement("audio");
