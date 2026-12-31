@@ -1,4 +1,4 @@
-// folder-scanner.js — Step 4: Recursive Local Folder Scanner & Deck Auto-Load
+// folder-scanner.js — Recursive Local Folder Scanner & Deck Auto-Load
 (() => {
   const AUDIO_EXTS = new Set([".aiff", ".aif", ".wav", ".flac", ".mp3", ".m4a", ".ogg"]);
 
@@ -33,8 +33,7 @@
 
   function hasAudioExt(name) {
     const dot = name.lastIndexOf(".");
-    if (dot === -1) return false;
-    return AUDIO_EXTS.has(name.slice(dot).toLowerCase());
+    return dot !== -1 && AUDIO_EXTS.has(name.slice(dot).toLowerCase());
   }
 
   function parseArtistTitle(filename) {
@@ -62,8 +61,7 @@
     const out = [];
     for (const file of fileList) {
       if (!hasAudioExt(file.name)) continue;
-      const relPath = file.webkitRelativePath || file.name;
-      out.push({ name: file.name, relPath, handle: null, file });
+      out.push({ name: file.name, relPath: file.webkitRelativePath || file.name, handle: null, file });
     }
     return out;
   }
@@ -99,7 +97,7 @@
     if (memoryFolderPaths) memoryFolderPaths.textContent = track.relPath;
 
     if (window.GrainDelayAudio?.loadFile) {
-      await window.GrainDelayAudio.loadFile(file);
+      await window.GrainDelayAudio.loadFile(file, { preserveTrackNumber: true });
     } else if (audioInput) {
       const dt = new DataTransfer();
       dt.items.add(file);
@@ -189,8 +187,7 @@
         const dirHandle = await window.showDirectoryPicker({ mode: "read" });
         const entries = [];
         await walkDirectoryHandle(dirHandle, "", entries);
-        const elapsedMs = Math.round(performance.now() - start);
-        finalizeScan(entries, dirHandle.name, elapsedMs);
+        finalizeScan(entries, dirHandle.name, Math.round(performance.now() - start));
         return;
       } catch (err) {
         if (err?.name === "AbortError") return;
@@ -205,47 +202,11 @@
     const start = performance.now();
     const firstRel = files[0].webkitRelativePath || "";
     const folderName = firstRel.includes("/") ? firstRel.split("/")[0] : "LOCAL FOLDER";
-    const entries = fromFileList(files);
-    const elapsedMs = Math.round(performance.now() - start);
-    finalizeScan(entries, folderName, elapsedMs);
+    finalizeScan(fromFileList(files), folderName, Math.round(performance.now() - start));
     e.target.value = "";
   });
 
   searchInput?.addEventListener("input", () => {
     if (scannedTracks.length) renderScannedList();
   });
-
-  const prevBtn = document.getElementById("previousButton");
-  const nextBtn = document.getElementById("nextButton");
-
-  function getCurrentScannedIndex() {
-    const currentNum = Number((playerTrackNum?.textContent || "").replace(/\D+/g, ""));
-    return scannedTracks.findIndex((t) => t.index === currentNum);
-  }
-
-  prevBtn?.addEventListener(
-    "click",
-    (e) => {
-      if (!scannedTracks.length) return;
-      const idx = getCurrentScannedIndex();
-      if (idx === -1) return;
-      e.stopImmediatePropagation();
-      const target = scannedTracks[(idx - 1 + scannedTracks.length) % scannedTracks.length];
-      loadTrackIntoDeck(target);
-    },
-    true
-  );
-
-  nextBtn?.addEventListener(
-    "click",
-    (e) => {
-      if (!scannedTracks.length) return;
-      const idx = getCurrentScannedIndex();
-      if (idx === -1) return;
-      e.stopImmediatePropagation();
-      const target = scannedTracks[(idx + 1) % scannedTracks.length];
-      loadTrackIntoDeck(target);
-    },
-    true
-  );
 })();
