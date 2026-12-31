@@ -61,7 +61,12 @@
     const out = [];
     for (const file of fileList) {
       if (!hasAudioExt(file.name)) continue;
-      out.push({ name: file.name, relPath: file.webkitRelativePath || file.name, handle: null, file });
+      out.push({
+        name: file.name,
+        relPath: file.webkitRelativePath || file.name,
+        handle: null,
+        file,
+      });
     }
     return out;
   }
