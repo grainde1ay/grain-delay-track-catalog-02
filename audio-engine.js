@@ -1,12 +1,12 @@
-// audio-engine.js — Real Audio Playback, Waveform, Metadata & Capture-Phase Fix
+// audio-engine.js — Real Audio Playback, Waveform, Filename Metadata & Safe Button Binding
 (() => {
-  const audioInput = document.getElementById("audioFileInput");
+  const audioInput = document.getElementById("audioFileInput") || document.querySelector('input[type="file"][accept*="audio"]');
   const audioButtonText = document.getElementById("audioButtonText");
   const visualStatus = document.getElementById("visualAudioStatus");
   const canvas = document.getElementById("visualMemoryWaveform");
   const ctx = canvas?.getContext("2d");
 
-  const playBtn = document.getElementById("transportPlayButton");
+  const playBtn = document.getElementById("transportPlayButton") || document.querySelector('[aria-label="Play"], [aria-label="Pause"]');
   const miniPlayBtn = document.getElementById("miniPlayButton");
   const playerModeBadge = document.getElementById("playerModeBadge");
 
@@ -21,13 +21,54 @@
   const waveformWrap = document.getElementById("waveformWrap");
   const waveformMode = document.getElementById("waveformMode");
 
-  const audio = new Audio();
-  audio.preload = "metadata";
+  const playerTrackNum = document.getElementById("playerTrackNumber");
+  const playerTrackName = document.getElementById("playerTrackName");
+  const playerArtist = document.getElementById("playerArtist");
+  const miniTrackName = document.getElementById("miniTrackName");
+  const miniArtist = document.getElementById("miniArtist");
+  const memoryIdentity = document.getElementById("memoryIdentity");
+
+  // Visible DOM <audio> element (hidden visually, inspectable in DevTools)
+  let audio = document.getElementById("grainDelayAudioEl");
+  if (!audio) {
+    audio = document.createElement("audio");
+    audio.id = "grainDelayAudioEl";
+    audio.preload = "metadata";
+    audio.hidden = true;
+    document.body.appendChild(audio);
+  }
 
   let audioCtx = null;
   let objectUrl = null;
   let peaks = [];
   let rafId = null;
+  let currentFile = null;
+
+  function normalizeStem(filename = "") {
+    return filename
+      .replace(/\.[^.]+$/, "")
+      .replace(/[_]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function parseArtistTitle(filename = "") {
+    const base = filename.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+    const parts = base.split(/\s+-\s+/);
+    if (parts.length >= 2) {
+      return {
+        artist: parts[0].trim(),
+        title: parts.slice(1).join(" - ").trim(),
+        stem: normalizeStem(filename),
+      };
+    }
+    return {
+      artist: "LOCAL FILE",
+      title: base || "UNTITLED",
+      stem: normalizeStem(filename),
+    };
+  }
 
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "--:--";
@@ -38,14 +79,12 @@
 
   function setPlayStateUI(isPlaying) {
     const icon = isPlaying ? "⏸" : "▶";
-    if (playBtn) {
-      playBtn.textContent = icon;
-      playBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
-    }
-    if (miniPlayBtn) {
-      miniPlayBtn.textContent = icon;
-      miniPlayBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
-    }
+    const label = isPlaying ? "Pause" : "Play";
+    [playBtn, miniPlayBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.textContent = icon;
+      btn.setAttribute("aria-label", label);
+    });
   }
 
   function drawWaveform(progress = 0) {
@@ -121,18 +160,37 @@
     return out.map((v) => v / peakMax);
   }
 
-  async function loadFile(file) {
+  function applyFilenameIdentity(file, options = {}) {
+    const parsed = parseArtistTitle(file.name);
+    if (playerTrackName) playerTrackName.textContent = parsed.title;
+    if (playerArtist) playerArtist.textContent = parsed.artist;
+    if (miniTrackName) miniTrackName.textContent = parsed.title;
+    if (miniArtist) miniArtist.textContent = parsed.artist;
+    if (memoryIdentity) memoryIdentity.textContent = `${parsed.artist} — ${parsed.title}`;
+    if (playerTrackNum && !options.preserveTrackNumber) {
+      playerTrackNum.textContent = `STEM · ${parsed.stem.slice(0, 14).toUpperCase()}`;
+    }
+    window.dispatchEvent(
+      new CustomEvent("graindelay:trackloaded", { detail: { file, parsed } })
+    );
+  }
+
+  async function loadFile(file, options = {}) {
     if (!file) return;
+    currentFile = file;
 
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(file);
     audio.src = objectUrl;
+    audio.load();
     peaks = [];
     drawWaveform(0);
 
+    applyFilenameIdentity(file, options);
+
     if (visualStatus) visualStatus.textContent = `ANALYZING: ${file.name}`;
     if (audioButtonText) audioButtonText.textContent = "CHANGE AUDIO";
-    if (playerModeBadge) playerModeBadge.textContent = "LOCAL AUDIO";
+    if (playerModeBadge) playerModeBadge.textContent = "TRIAGE AUDIO";
     if (waveformMode) waveformMode.textContent = "· LOCAL FILE";
 
     audio.onloadedmetadata = () => {
@@ -158,7 +216,6 @@
   function handleFileSelect(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    // Block the legacy app.js change listener so it won't fire duplicate decode errors
     e.stopImmediatePropagation();
     loadFile(file);
   }
@@ -166,7 +223,7 @@
   function togglePlay() {
     if (!audio.src) return;
     if (audio.paused) {
-      audio.play().catch(() => {});
+      audio.play().catch((err) => console.error("Playback failed:", err));
     } else {
       audio.pause();
     }
@@ -180,28 +237,19 @@
     syncProgress();
   }
 
-  // Capture phase ensures audio-engine.js handles file selection first
   audioInput?.addEventListener("change", handleFileSelect, true);
 
-  playBtn?.addEventListener(
-    "click",
-    (e) => {
-      if (!audio.src) return;
-      e.stopImmediatePropagation();
-      togglePlay();
-    },
-    true
-  );
-
-  miniPlayBtn?.addEventListener(
-    "click",
-    (e) => {
-      if (!audio.src) return;
-      e.stopImmediatePropagation();
-      togglePlay();
-    },
-    true
-  );
+  [playBtn, miniPlayBtn].forEach((btn) => {
+    btn?.addEventListener(
+      "click",
+      (e) => {
+        if (!audio.src) return;
+        e.stopImmediatePropagation();
+        togglePlay();
+      },
+      true
+    );
+  });
 
   canvas?.addEventListener("click", (e) => seekFromClick(e, canvas));
   waveformWrap?.addEventListener("click", (e) => seekFromClick(e, waveformWrap));
@@ -242,7 +290,11 @@
 
   window.GrainDelayAudio = {
     loadFile,
+    normalizeStem,
+    parseArtistTitle,
+    getCurrentFile: () => currentFile,
     getCurrentTime: () => (audio.src ? audio.currentTime : null),
+    getDuration: () => (audio.duration && Number.isFinite(audio.duration) ? audio.duration : 0),
     seekTo: (sec) => {
       if (!audio.duration || !Number.isFinite(sec)) return false;
       audio.currentTime = Math.min(audio.duration, Math.max(0, sec));
